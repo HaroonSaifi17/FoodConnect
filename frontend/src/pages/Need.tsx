@@ -19,8 +19,8 @@ const Need = () => {
 
   const url =
     process.env.NODE_ENV === "development"
-      ? import.meta.env.VITE_URL_DEVELOPMENT
-      : import.meta.env.VITE_URL_PRODUCTION;
+      ? import.meta.env.VITE_URL_DEVELOPMENT || "http://localhost:8000/api/"
+      : import.meta.env.VITE_URL_PRODUCTION || "/api/";
   interface FoodPost {
     img: string;
     date: string;
@@ -52,7 +52,7 @@ const Need = () => {
   const fetchData = async () => {
     try {
       const response = await fetch(
-        url + "getFoodPost?search=" + search + "&cooked=" + cooked,
+        url + "getFoodPost?search=" + encodeURIComponent(search) + "&cooked=" + cooked,
       );
       if (!response.ok) {
         throw new Error("Network response was not ok.");
@@ -74,28 +74,27 @@ const Need = () => {
           <p className=" font-semibold text-2xl">
             Food, Based on your Location
           </p>
-          <span
+          <button type="button" aria-label="Show cooked food" aria-pressed={cooked}
             onClick={() => {
               setCookedStatus();
-              fetchData();
             }}
             className="bg-gray-300  border-gray-200 whitespace-nowrap  border-4 rounded-full"
           >
-            <a
+            <span
               className={` rounded-full py-1 px-3 -mr-1 inline-block ${
                 cooked ? "bg-blue-500 text-white" : null
               }`}
             >
               Cooked
-            </a>
-            <a
+            </span>
+            <span
               className={` rounded-full inline-block py-1 px-2  ${
                 cooked ? null : "bg-blue-500 text-white"
               }`}
             >
               Raw
-            </a>
-          </span>
+            </span>
+          </button>
         </div>
 
         <div className="bg-orange-50 p-1 inline-block rounded-full">
@@ -107,14 +106,13 @@ const Need = () => {
             onChange={setSearchStatus}
             onKeyDown={handleKeyPress}
           />
-          <a className="rounded-full p-3 aspect-square inline-block bg-orange-100">
+          <button type="button" aria-label="Search" onClick={fetchData} className="rounded-full p-3 aspect-square inline-block bg-orange-100">
             <i
-              onClick={fetchData}
               className="fa-solid block aspect-square fa-magnifying-glass"
             ></i>
-          </a>
+          </button>
         </div>
-        <div className="h-36">
+        <div className="min-h-36">
           <div>
             <h1>Food Posts</h1>
             {data.posts.map((post) => (

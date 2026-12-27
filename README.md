@@ -1,29 +1,21 @@
 # FoodConnect
 
-## Installation
+![React](https://img.shields.io/badge/React-17425B?style=flat) ![Express](https://img.shields.io/badge/Express-16685F?style=flat) ![MongoDB](https://img.shields.io/badge/MongoDB-474779?style=flat) ![Bun](https://img.shields.io/badge/Bun-774654?style=flat)
 
-To get started, follow these steps:
+A food donation prototype with a location search and separate cooked and raw listings.
 
-1. Clone this repository to your local machine.
+![FoodConnect preview](docs/preview.jpg)
 
-```bash
-git clone https://github.com/haroonsaifi17/FoodConnect.git && cd FoodConnect
+## Getting started
+
+Use Bun 1.5 and Node.js 22.12 or newer.
+
+Set `DB_CONNECTION_URL` in `backend/.env` to a local MongoDB URI. The API uses port 8000. The web app runs at http://localhost:5173. Set `VITE_URL_DEVELOPMENT` or `VITE_URL_PRODUCTION` to override the API base URL, including the trailing `/api/`. The donation endpoint accepts an image up to 5 MiB.
+
+```sh
+bun install --frozen-lockfile
+bun run setup
+bun run dev
 ```
 
-2. Install project dependencies using npm
-
-```bash
-npm install && npm run install
-```
-
-## Usage
-
-To run the app, use the following command:
-
-```bash
-npm run dev
-```
-
-The client app will be accessible at [http://localhost:5173](http://localhost:5173).
-
-The server will be accessible at [http://localhost:4030](http://localhost:4030).
+Run `bun run build` to create a production build.
