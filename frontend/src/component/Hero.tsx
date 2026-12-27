@@ -6,7 +6,7 @@ const Hero = () => {
     <div className="bg-orange-50 py-9">
       <div className="flex px-[5vw] items-center mx-auto gap-5 max-md:flex-col justify-center  max-w-screen-2xl mt-8">
         <div className="max-w-lg">
-          <h1 className="text-5xl font-semibold">Feed the Hungery</h1>
+          <h1 className="text-5xl font-semibold">Feed the Hungry</h1>
           <p className="mt-4">
             FoodConnect is a unified platform which facilitates food and
             emergency support by connecting the govt., non-govt entities,
