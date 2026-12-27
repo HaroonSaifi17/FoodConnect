@@ -1,35 +1,31 @@
+import { randomUUID } from "node:crypto";
 import express, { Request, Response } from "express";
 import FoodPostModel from "./../models/foodPost";
 const router = express.Router();
 import multer from "multer";
-import path from "path";
 
 const storage = multer.diskStorage({
-  destination: function (
-    req: Request,
-    file: Express.Multer.File,
-    cb: Function,
-  ) {
-    cb(null, "./files/images");
-  },
-  filename: function (req: Request, file: Express.Multer.File, cb: Function) {
-    const uniqueSuffix = Date.now() + "-" + Math.round(Math.random() * 1e9);
-    let ext = file.originalname.substring(
-      file.originalname.lastIndexOf("."),
-      file.originalname.length,
-    );
-    const name = file.fieldname + "-" + uniqueSuffix + ext;
-    cb(null, name);
+  destination: "./files/images",
+  filename(_req, file, cb) {
+    const format = file.mimetype.split("/")[1];
+    cb(null, randomUUID() + "." + format);
   },
 });
 
-const upload = multer({ storage: storage });
+const upload = multer({
+  storage,
+  limits: { fileSize: 5 * 1024 * 1024, files: 1 },
+  fileFilter(_req, file, cb) {
+    cb(null, /^image\/(jpeg|png|webp|gif)$/.test(file.mimetype));
+  },
+});
 
 router.post(
   "/addFoodPost",
   upload.single("img"),
   async (req: Request, res: Response) => {
     try {
+      if (!req.file) return res.status(400).json({ message: "A JPEG, PNG, WebP or GIF is required" });
       const { name, cooked, location, user } = req.body;
       const expiredIn= parseInt(req.body.expiredIn as string)
       const newFoodPost = new FoodPostModel({
@@ -55,40 +51,34 @@ router.post(
   },
 );
 
-router.get("/image/:url", async (req: Request, res: Response) => {
-  try {
-    const fileUrl = req.params.url;
-    const filePath = path.join(__dirname, "../files/image/", fileUrl);
-    res.sendFile(filePath);
-  } catch (error: any) {
-    res.status(401).send(error.message).end();
-  }
-});
+router.use("/image", express.static("./files/images", {
+  dotfiles: "deny",
+  index: false,
+  setHeaders(res) {
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader("Content-Security-Policy", "default-src 'none'; sandbox");
+  },
+}));
 
 router.get("/getFoodPost", async (req: Request, res: Response) => {
   try {
-    const page: number = parseInt(req.query.page as string) - 1 || 0;
-    const limit: number = parseInt(req.query.limit as string) || 10;
-    const sort: number = parseInt(req.query.sort as string) || -1;
-    const search: string = (req.query.search as string) || "";
-    const cookedStr: string = (req.query.cooked as string) || "true";
-    let cooked:boolean=true
-    cookedStr==="false"?cooked=false:cooked=true
+    const page = Math.max(1, parseInt(String(req.query.page), 10) || 1) - 1;
+    const limit = Math.min(100, Math.max(1, parseInt(String(req.query.limit), 10) || 10));
+    const sort = req.query.sort === "1" ? 1 : -1;
+    const search = typeof req.query.search === "string" ? req.query.search.trim().slice(0, 128) : "";
+    const filter = {
+      location: { $regex: search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), $options: "i" },
+      cooked: req.query.cooked !== "false",
+    };
 
-    let pageno: number[] = [1];
-    const posts = await FoodPostModel.find({
-      location: { $regex: search, $options: "i" },
-      cooked: cooked ,
-    })
+    const pageno: number[] = [1];
+    const posts = await FoodPostModel.find(filter)
       .lean()
       .sort({ date: sort === 1 ? "asc" : "desc" })
       .skip(page * limit)
       .limit(limit).exec();
 
-    const total = await FoodPostModel.countDocuments({
-      cooked: { $in: cooked },
-      location: { $regex: search, $options: "i" },
-    });
+    const total = await FoodPostModel.countDocuments(filter);
 
     let totalpage: number = Math.ceil(total / limit);
 
